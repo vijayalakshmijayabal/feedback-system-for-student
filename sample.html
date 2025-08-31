@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STUDENT FEEDBACK SYSTEM FOR FINAL YEAR </title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f8;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      width: 80%;
+      max-width: 800px;
+      margin: 30px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    h1, h2 {
+      text-align: center;
+      color: #333;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    input, textarea, select {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #0077ff;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0055cc;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+
+    th {
+      background: #0077ff;
+      color: white;
+    }
+
+    /* Emoji Rating System */
+    .rating {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .rating span {
+      font-size: 32px;
+      transition: transform 0.2s;
+    }
+
+    .rating span.selected {
+      transform: scale(1.5);
+    }
+
+    #emojiText {
+      text-align: center;
+      margin-bottom: 10px;
+      font-weight: bold;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📋 Student Feedback System</h1>
+
+    <!-- Feedback Form -->
+    <form id="feedbackForm">
+      <input type="text" id="name" placeholder="Enter Name" required>
+      <input type="text" id="roll" placeholder="Enter Roll Number" required>
+      <input type="text" id="dept" placeholder="Enter Department" required>
+
+      <!-- Subject Selection -->
+      <label for="subject">Select Subject:</label>
+      <select id="subject" required>
+        <option value="">--Select Subject--</option>
+        <option value="PRINCIPAL OF MANAGEMENT">PRINCIPAL OF MANAGEMENT</option>
+        <option value="APPLIED DESIGN THINKING">APPLIED DESIGN THINKING</option>
+        <option value="IT AND AGRICULTURE">IT AND AGRICULTURE</option>
+        <option value="HUMAN VALUE ETHICS">HUMAN VALUE ETHICS</option>
+        <option value="GEOGRAPHICAL INFORMATION SYSTEM">GEOGRAPHICAL INFORMATION SYSTEM</option>
+      </select>
+
+      <!-- Emoji Rating -->
+      <label for="rating">Rate Us:</label>
+      <div class="rating" id="rating">
+        <span data-value="😞" data-text="Not Good">😞</span>
+        <span data-value="👍" data-text="Moderate">👍</span>
+        <span data-value="😄" data-text="Good">😄</span>
+        <span data-value="😍" data-text="Excellent">😍</span>
+      </div>
+      <input type="hidden" id="emojiRating" value="">
+      <div id="emojiText"></div>
+
+      <textarea id="feedback" placeholder="Enter Feedback" required></textarea>
+      <button type="submit">Submit Feedback</button>
+    </form>
+
+    <hr>
+
+    <!-- Feedback Display -->
+    <h2>All Feedback</h2>
+    <table id="feedbackTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Roll No</th>
+          <th>Department</th>
+          <th>Subject</th>
+          <th>Feedback</th>
+          <th>Rating</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <button id="clearBtn">Clear All Feedback</button>
+  </div>
+
+  <script>
+    const form = document.getElementById("feedbackForm");
+    const tableBody = document.querySelector("#feedbackTable tbody");
+    const clearBtn = document.getElementById("clearBtn");
+    const emojiStars = document.querySelectorAll("#rating span");
+    const emojiInput = document.getElementById("emojiRating");
+    const emojiText = document.getElementById("emojiText");
+
+    // ⭐ Emoji Rating Logic
+    emojiStars.forEach(emoji => {
+      emoji.addEventListener("click", () => {
+        let value = emoji.getAttribute("data-value");
+        let text = emoji.getAttribute("data-text");
+        emojiInput.value = value;
+
+        // Highlight selected emoji
+        emojiStars.forEach(e => e.classList.remove("selected"));
+        emoji.classList.add("selected");
+
+        // Show the text next to emoji
+        emojiText.textContent = text;
+      });
+    });
+
+    // Load saved feedback on page load
+    window.onload = loadFeedback;
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      let name = document.getElementById("name").value.trim();
+      let roll = document.getElementById("roll").value.trim();
+      let dept = document.getElementById("dept").value.trim();
+      let subject = document.getElementById("subject").value;
+      let feedback = document.getElementById("feedback").value.trim();
+      let rating = emojiInput.value;
+      let ratingText = emojiText.textContent;
+
+      // Name validation: letters and spaces only
+      let nameRegex = /^[A-Za-z\s]+$/;
+      if (!nameRegex.test(name)) {
+        alert("Name can contain letters and spaces only!");
+        return;
+      }
+
+      // Roll number validation: numbers only
+      let rollRegex = /^[0-9]+$/;
+      if (!rollRegex.test(roll)) {
+        alert("Roll Number can contain numbers only!");
+        return;
+      }
+
+      if (!rating) {
+        alert("Please select a rating emoji!");
+        return;
+      }
+
+      let feedbackData = { name, roll, dept, subject, feedback, rating, ratingText };
+
+      let feedbacks = JSON.parse(localStorage.getItem("feedbacks")) || [];
+      feedbacks.push(feedbackData);
+      localStorage.setItem("feedbacks", JSON.stringify(feedbacks));
+
+      addRow(feedbackData);
+
+      form.reset();
+      emojiInput.value = "";
+      emojiText.textContent = "";
+      emojiStars.forEach(e => e.classList.remove("selected"));
+    });
+
+    function addRow(data) {
+      let row = `<tr>
+        <td>${data.name}</td>
+        <td>${data.roll}</td>
+        <td>${data.dept}</td>
+        <td>${data.subject}</td>
+        <td>${data.feedback}</td>
+        <td>${data.rating} (${data.ratingText})</td>
+      </tr>`;
+      tableBody.innerHTML += row;
+    }
+
+    function loadFeedback() {
+      let feedbacks = JSON.parse(localStorage.getItem("feedbacks")) || [];
+      feedbacks.forEach(addRow);
+    }
+
+    clearBtn.addEventListener("click", () => {
+      localStorage.removeItem("feedbacks");
+      tableBody.innerHTML = "";
+    });
+  </script>
+</body>
+</html>
+
